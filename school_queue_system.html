@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Filas</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0f1419; color: #e4e4e7; }
+        
+        .pagina-inicial { min-height: 100vh; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; }
+        .container-inicial { max-width: 1000px; width: 100%; }
+        .titulo-inicial { text-align: center; font-size: 3em; font-weight: 700; color: #e4e4e7; margin-bottom: 20px; }
+        .subtitulo-inicial { text-align: center; font-size: 1.5em; color: #94a3b8; margin-bottom: 60px; }
+        
+        .grid-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-bottom: 40px; }
+        .card-opcao { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border: 2px solid #475569; border-radius: 20px; padding: 50px 30px; text-align: center; transition: all 0.3s ease; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .card-opcao:hover { border-color: #3b82f6; transform: translateY(-10px); box-shadow: 0 20px 40px rgba(59,130,246,0.2); }
+        .card-icon { font-size: 4em; margin-bottom: 20px; }
+        .card-titulo { font-size: 1.8em; font-weight: 700; color: #e4e4e7; margin-bottom: 15px; }
+        .card-descricao { font-size: 1.1em; color: #cbd5e0; line-height: 1.6; margin-bottom: 25px; }
+        
+        .btn-entrar { padding: 16px 32px; font-size: 1.1em; font-weight: 700; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; width: 100%; }
+        .btn-entrar:hover { transform: scale(1.05); box-shadow: 0 10px 25px rgba(59,130,246,0.3); }
+        
+        .info-bottom { text-align: center; color: #64748b; font-size: 1em; margin-top: 40px; padding: 20px; background: #1e293b; border-radius: 12px; }
+        
+        .tela-completa { display: none; min-height: 100vh; }
+        .tela-completa.ativa { display: flex; }
+        
+        .tela-tv { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); flex-direction: row; }
+        .tv-esquerda { flex: 1; padding: 60px 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-right: 3px solid #334155; position: relative; }
+        .tv-direita { flex: 0 0 450px; background: linear-gradient(180deg, #1e293b 0%, #334155 100%); padding: 40px 30px; display: flex; flex-direction: column; justify-content: space-between; border-left: 3px solid #3b82f6; }
+        
+        .tv-header { text-align: center; margin-bottom: 40px; padding-bottom: 30px; }
+        .tv-titulo { font-size: 2em; font-weight: 700; color: #e4e4e7; margin-bottom: 10px; }
+        .tv-info { font-size: 1em; color: #94a3b8; }
+        
+        .temperatura-display { font-size: 5em; font-weight: 700; color: #3b82f6; text-shadow: 0 0 30px rgba(59,130,246,0.3); margin-bottom: 20px; font-family: 'Courier New', monospace; }
+        .area-display { font-size: 1.4em; color: #94a3b8; margin-bottom: 20px; }
+        .info-extra { font-size: 0.9em; color: #64748b; line-height: 1.8; }
+        .info-extra div { margin: 8px 0; }
+        
+        .info-tv-bottom { position: absolute; bottom: 50px; left: 40px; right: 40px; text-align: center; font-size: 1.3em; color: #e4e4e7; display: flex; justify-content: center; gap: 60px; padding: 20px; background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%); border-radius: 12px; border-top: 2px solid #3b82f6; border-bottom: 2px solid #3b82f6; }
+        .info-tv-item { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+        .info-tv-label { color: #94a3b8; font-size: 1em; }
+        
+        .painel-direito-header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #475569; }
+        .painel-direito-titulo { font-size: 1.4em; font-weight: 700; color: #e4e4e7; margin-bottom: 8px; }
+        .painel-direito-subtitulo { font-size: 0.9em; color: #94a3b8; }
+        
+        .lista-senhas { display: flex; flex-direction: column; gap: 12px; flex: 1; overflow-y: auto; }
+        .item-senha-tv { background: #0f172a; border: 2px solid #475569; border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .item-senha-tv:hover { border-color: #3b82f6; background: #1e293b; }
+        .senha-tv-numero { font-size: 1.8em; font-weight: 700; color: #3b82f6; font-family: 'Courier New', monospace; }
+        .area-tv-nome { font-size: 1em; color: #cbd5e0; }
+        
+        .tela-senha { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 40px; align-items: center; justify-content: center; flex-direction: column; }
+        .senha-container { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border-radius: 20px; padding: 60px; max-width: 900px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.5); position: relative; }
+        
+        .btn-voltar-senha { position: absolute; top: 20px; left: 20px; padding: 12px 24px; font-size: 1em; font-weight: 700; background: linear-gradient(135deg, #64748b 0%, #475569 100%); color: white; border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; }
+        .btn-voltar-senha:hover { transform: translateY(-3px); background: linear-gradient(135deg, #475569 0%, #334155 100%); }
+        
+        .senha-titulo { text-align: center; font-size: 2.2em; font-weight: 700; color: #e4e4e7; margin-bottom: 50px; transition: all 0.3s ease; }
+        .areas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .area-btn { padding: 40px 25px; font-size: 1.4em; font-weight: 700; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border: none; border-radius: 14px; cursor: pointer; transition: all 0.3s ease; }
+        .area-btn:hover { transform: translateY(-5px); background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+        .area-inicial { font-size: 2.5em; display: block; margin-bottom: 10px; }
+        .area-nome { font-size: 1em; }
+        
+        .senha-confirmacao { display: none; text-align: center; }
+        .senha-confirmacao.visivel { display: block; }
+        .confirmacao-texto { font-size: 1.8em; color: #94a3b8; margin-bottom: 30px; }
+        .senha-display-confirmacao { font-size: 9em; font-weight: 700; color: #10b981; background: #0f172a; padding: 50px; border-radius: 16px; margin: 30px 0; border: 3px solid #10b981; font-family: 'Courier New', monospace; }
+        .msg-esperar { font-size: 1.5em; color: #cbd5e0; margin: 30px 0; }
+        .auto-return-timer { font-size: 1.2em; color: #94a3b8; margin-top: 20px; }
+        
+        .tela-funcionario { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); flex-direction: row; }
+        .painel-esquerdo { flex: 1; padding: 40px; border-right: 1px solid #334155; display: flex; flex-direction: column; justify-content: center; }
+        .painel-direito-func { flex: 1; padding: 40px; overflow-y: auto; }
+        
+        .funcionario-titulo { font-size: 1.8em; font-weight: 700; color: #e4e4e7; margin-bottom: 40px; text-align: center; }
+        .box-atual { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border-radius: 16px; padding: 50px; text-align: center; margin-bottom: 40px; }
+        .label-atual { font-size: 1.3em; color: #dbeafe; margin-bottom: 20px; }
+        .numero-grande { font-size: 9em; font-weight: 700; color: #fbbf24; margin: 20px 0; font-family: 'Courier New', monospace; }
+        .area-atual-label { font-size: 1.8em; color: white; }
+        
+        .botoes-controle { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 40px; }
+        .btn-controle { padding: 30px; font-size: 1.3em; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; color: white; }
+        .btn-proximo { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .btn-proximo:hover { transform: translateY(-3px); }
+        .btn-repetir { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .btn-repetir:hover { transform: translateY(-3px); }
+        
+        .fila-titulo { font-size: 1.5em; font-weight: 700; color: #e4e4e7; margin-bottom: 25px; }
+        .contador-fila { background: #3b82f6; color: white; padding: 8px 16px; border-radius: 20px; font-size: 1.2em; display: inline-block; margin-left: 15px; }
+        .lista-fila { display: flex; flex-direction: column; gap: 12px; }
+        .item-fila { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; border-left: 5px solid #3b82f6; }
+        .senha-fila { font-size: 1.8em; font-weight: 700; color: #3b82f6; font-family: 'Courier New', monospace; }
+        .area-fila { font-size: 1.1em; color: #cbd5e0; }
+        .vazio-fila { text-align: center; padding: 40px; color: #64748b; }
+        
+        @keyframes fadeInOut { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); } }
+        
+        @media (max-width: 1200px) {
+            .tela-funcionario { flex-direction: column; }
+            .tela-tv { flex-direction: column; }
+            .tv-esquerda { border-right: none; border-bottom: 3px solid #334155; }
+            .tv-direita { border-left: none; border-top: 3px solid #3b82f6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="pagina-inicial" id="paginaInicial">
+        <div class="container-inicial">
+            <div class="titulo-inicial">🏫 Agrupamento de Escolas do Bonfim</div>
+            <div class="subtitulo-inicial">NEXT PERSON</div>
+            <div class="grid-opcoes">
+                <div class="card-opcao">
+                    <div class="card-icon">📺</div>
+                    <div class="card-titulo">Painel TV</div>
+                    <div class="card-descricao">Mostra as senhas a serem atendidas e fila de espera</div>
+                    <button class="btn-entrar" onclick="abrirTV()">Abrir Painel TV</button>
+                </div>
+                <div class="card-opcao">
+                    <div class="card-icon">🎫</div>
+                    <div class="card-titulo">Retirada de Senha</div>
+                    <div class="card-descricao">Ecrã táctil para as pessoas levantarem a sua senha</div>
+                    <button class="btn-entrar" onclick="abrirSenha()">Abrir Terminal</button>
+                </div>
+                <div class="card-opcao">
+                    <div class="card-icon">👤</div>
+                    <div class="card-titulo">Painel Funcionário</div>
+                    <div class="card-descricao">Controlo de chamadas e gestão da fila</div>
+                    <button class="btn-entrar" onclick="abrirFuncionario()">Abrir Painel</button>
+                </div>
+            </div>
+            <div class="info-bottom">Horário: <span id="horaInfo">--:--</span> | Temperatura em Portalegre: <span id="tempInfo">--°C</span></div>
+        </div>
+    </div>
+
+    <div class="tela-completa tela-tv" id="telaTV">
+        <div class="tv-esquerda">
+            <div class="tv-header">
+                <div class="tv-titulo">SECRETARIA DA ESCOLA</div>
+                <div class="tv-info" id="dataHora">---</div>
+            </div>
+            <div class="temperatura-display" id="senhaTV">---</div>
+            <div class="area-display" id="areaTV">Aguardando</div>
+            <div class="info-extra">
+                <div>Dirija-se ao atendimento</div>
+                <div>quando a sua senha for chamada</div>
+            </div>
+            <div class="info-tv-bottom">
+                <div class="info-tv-item"><span class="info-tv-label">Horário:</span><span id="horarioTV">--:--</span></div>
+                <div class="info-tv-item"><span class="info-tv-label">Temperatura:</span><span id="tempTV">--°C</span></div>
+            </div>
+        </div>
+        <div class="tv-direita">
+            <div class="painel-direito-header">
+                <div class="painel-direito-titulo">Senhas em Espera</div>
+                <div class="painel-direito-subtitulo">Fila de Atendimento</div>
+            </div>
+            <div class="lista-senhas" id="listaProximas"></div>
+            <button class="btn-entrar" onclick="voltarInicial()" style="margin-top: 20px;">← Voltar</button>
+        </div>
+    </div>
+
+    <div class="tela-completa tela-senha" id="telaSenha">
+        <div class="senha-container">
+            <button class="btn-voltar-senha" onclick="voltarInicial()">← Voltar</button>
+            <div class="senha-titulo">Seleccione o Serviço Pretendido</div>
+            <div class="areas-grid" id="areasContainer">
+                <button class="area-btn" onclick="gerarSenha('Matrícula', 'M')"><span class="area-inicial">M</span><span class="area-nome">Matrícula</span></button>
+                <button class="area-btn" onclick="gerarSenha('Financeiro', 'F')"><span class="area-inicial">F</span><span class="area-nome">Financeiro</span></button>
+                <button class="area-btn" onclick="gerarSenha('Documentos', 'D')"><span class="area-inicial">D</span><span class="area-nome">Documentos</span></button>
+                <button class="area-btn" onclick="gerarSenha('Informações', 'I')"><span class="area-inicial">I</span><span class="area-nome">Informações</span></button>
+                <button class="area-btn" onclick="gerarSenha('Atestados', 'A')"><span class="area-inicial">A</span><span class="area-nome">Atestados</span></button>
+            </div>
+            <div class="senha-confirmacao" id="confirmacaoSenha">
+                <div class="confirmacao-texto">A Sua Senha</div>
+                <div class="senha-display-confirmacao" id="senhaConfirmacao">M001</div>
+                <div style="font-size: 1.4em; color: #cbd5e0; margin-top: 20px;" id="areaConfirmacao">Matrícula</div>
+                <div class="msg-esperar">Dirija-se ao atendimento e aguarde a sua chamada</div>
+                <div class="auto-return-timer">Voltando em <span id="timer">5</span>s...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tela-completa tela-funcionario" id="telaFuncionario">
+        <div class="painel-esquerdo">
+            <div class="funcionario-titulo">Controlo de Atendimento</div>
+            <div class="box-atual">
+                <div class="label-atual">Chamada Actual</div>
+                <div class="numero-grande" id="senhaFuncionario">---</div>
+                <div class="area-atual-label" id="areaFuncionario">Aguardando</div>
+            </div>
+            <div class="botoes-controle">
+                <button class="btn-controle btn-proximo" onclick="chamarProximo()">▶ Chamar Próximo</button>
+                <button class="btn-controle btn-repetir" onclick="repetirChamada()">⟲ Repetir</button>
+            </div>
+            <button class="btn-entrar" onclick="voltarInicial()">← Voltar</button>
+        </div>
+        <div class="painel-direito-func">
+            <div class="fila-titulo">Fila de Espera <span class="contador-fila" id="totalFila">0</span></div>
+            <div class="lista-fila" id="listaFila"></div>
+        </div>
+    </div>
+
+    <script>
+        let senhaAtual = { M: 0, F: 0, D: 0, I: 0, A: 0 };
+        let filaEspera = [];
+        let senhaAtualChamada = null;
+
+        function abrirTV() { document.getElementById('paginaInicial').style.display = 'none'; document.getElementById('telaTV').classList.add('ativa'); }
+        function abrirSenha() { document.getElementById('paginaInicial').style.display = 'none'; document.getElementById('telaSenha').classList.add('ativa'); }
+        function abrirFuncionario() { document.getElementById('paginaInicial').style.display = 'none'; document.getElementById('telaFuncionario').classList.add('ativa'); }
+        function voltarInicial() { document.getElementById('paginaInicial').style.display = 'flex'; document.getElementById('telaTV').classList.remove('ativa'); document.getElementById('telaSenha').classList.remove('ativa'); document.getElementById('telaFuncionario').classList.remove('ativa'); }
+
+        function atualizarDataHora() {
+            const agora = new Date();
+            const opcoesDia = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            let data = agora.toLocaleDateString('pt-PT', opcoesDia);
+            data = data.charAt(0).toUpperCase() + data.slice(1);
+            const hora = agora.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+            if (document.getElementById('dataHora')) document.getElementById('dataHora').textContent = `${data} - ${hora}`;
+            if (document.getElementById('horaInfo')) document.getElementById('horaInfo').textContent = hora;
+            if (document.getElementById('horarioTV')) document.getElementById('horarioTV').textContent = hora;
+        }
+        setInterval(atualizarDataHora, 1000);
+        atualizarDataHora();
+
+        async function atualizarTemperatura() {
+            try {
+                const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=39.2667&longitude=-7.2667&current=temperature_2m&timezone=Europe/Lisbon');
+                const data = await response.json();
+                const temp = Math.round(data.current.temperature_2m);
+                if (document.getElementById('tempInfo')) document.getElementById('tempInfo').textContent = temp + '°C';
+                if (document.getElementById('tempTV')) document.getElementById('tempTV').textContent = temp + '°C';
+            } catch (error) {
+                if (document.getElementById('tempInfo')) document.getElementById('tempInfo').textContent = '23°C';
+                if (document.getElementById('tempTV')) document.getElementById('tempTV').textContent = '23°C';
+            }
+        }
+        atualizarTemperatura();
+        setInterval(atualizarTemperatura, 600000);
+
+        function gerarSenha(area, inicial) {
+            senhaAtual[inicial]++;
+            const numero = String(senhaAtual[inicial]).padStart(3, '0');
+            const senha = inicial + numero;
+            filaEspera.push({ senha, area, inicial });
+            document.getElementById('senhaConfirmacao').textContent = senha;
+            document.getElementById('areaConfirmacao').textContent = area;
+            document.getElementById('areasContainer').style.display = 'none';
+            document.getElementById('confirmacaoSenha').classList.add('visivel');
+            document.querySelector('.senha-titulo').textContent = 'Serviço escolhido';
+            atualizarFila();
+            atualizarProximas();
+            let tempo = 5;
+            document.getElementById('timer').textContent = tempo;
+            let interval = setInterval(() => { tempo--; document.getElementById('timer').textContent = tempo; if (tempo <= 0) { clearInterval(interval); voltarSelecaoAreas(); } }, 1000);
+        }
+        function voltarSelecaoAreas() { document.getElementById('confirmacaoSenha').classList.remove('visivel'); document.getElementById('areasContainer').style.display = 'grid'; document.querySelector('.senha-titulo').textContent = 'Seleccione o Serviço Pretendido'; }
+
+        function chamarProximo() {
+            if (filaEspera.length === 0) { alert('Não há senhas na fila!'); return; }
+            senhaAtualChamada = filaEspera.shift();
+            document.getElementById('senhaFuncionario').textContent = senhaAtualChamada.senha;
+            document.getElementById('areaFuncionario').textContent = senhaAtualChamada.area;
+            document.getElementById('senhaTV').textContent = senhaAtualChamada.senha;
+            document.getElementById('areaTV').textContent = senhaAtualChamada.area;
+            atualizarFila();
+            atualizarProximas();
+            mostrarNextPerson();
+        }
+
+        function mostrarNextPerson() {
+            const notif = document.createElement('div');
+            notif.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 60px 100px; font-size: 4em; font-weight: 700; border-radius: 30px; z-index: 9999; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.4); animation: fadeInOut 2s ease-in-out;';
+            notif.textContent = 'NEXT PERSON';
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 2000);
+        }
+
+        function repetirChamada() { if (!senhaAtualChamada) { alert('Nenhuma senha foi chamada ainda!'); return; } document.getElementById('senhaTV').textContent = senhaAtualChamada.senha; document.getElementById('areaTV').textContent = senhaAtualChamada.area; }
+
+        function atualizarFila() {
+            const listaFila = document.getElementById('listaFila');
+            document.getElementById('totalFila').textContent = filaEspera.length;
+            listaFila.innerHTML = filaEspera.length === 0 ? '<div class="vazio-fila">Sem pessoas na fila</div>' : filaEspera.map(item => `<div class="item-fila"><span class="senha-fila">${item.senha}</span><span class="area-fila">${item.area}</span></div>`).join('');
+        }
+
+        function atualizarProximas() {
+            const lista = document.getElementById('listaProximas');
+            lista.innerHTML = filaEspera.length === 0 ? '<div class="vazio-fila" style="text-align:center;">Sem senhas aguardando</div>' : filaEspera.slice(0, 8).map(item => `<div class="item-senha-tv"><span class="senha-tv-numero">${item.senha}</span><span class="area-tv-nome">${item.area}</span></div>`).join('');
+        }
+
+        atualizarFila();
+        atualizarProximas();
+    </script>
+</body>
+</html>
